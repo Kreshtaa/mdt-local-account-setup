@@ -74,6 +74,16 @@ The following does not include all the in-between tests done to get the script r
 
 The combination of the logged errors and script termination and account states on the virtual machine indicate that `Configure-FirstBoot.ps1` correctly terminates when the safety check fails (checks for presence of target account) before disabling the built-in Administrator account. This prevents a failed execution from locking you out of the machine.
 
+#### `FilterAdministratorToken` enabled test (Issue #3):
+
+- Enabled `FilterAdministratorToken` in the registry (`HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\FilterAdministratorToken = 1`) and rebooted so Admin Approval Mode was active for the built-in `Administrator` account.
+- Tested both **elevated** and **unprivileged** execution paths:
+    - **Elevated:** Executed via elevated CMD (`powershell -ExecutionPolicy bypass -File "Path\To\Add-LocalAccount.ps1"`). Both stages (`Add-LocalAccount.ps1` and `Configure-FirstBoot.ps1`) finished as designed and as outlined above in the `End-to-end test` section.
+    - **Unprivileged:** Executed without elevation. Script correctly refused to run and exited early as expected.
+- **Note for MDT task sequences:** Having `FilterAdministratorToken` enabled beforehand is harmless as long as the script runs in an elevated context. If the registry flag is set in the same session without a reboot, the active session retains its unrestricted Administrator token until restart.
+    - That being said, if your script sets the registry flag and reboots before you go on to execute this script, you need to make sure to do so in an elevated context. `Add-LocalAccount.ps1` requires it to run, and will refuse to do so otherwise.
+    - I would also note that `FilterAdministratorToken` becomes irrelevant after this utility has done its job, so it may be cleaner to just remove the step setting that flag in your task sequence - that way the built-in Administrator account stays in a stock state should anyone need it for its intended purpose later.
+
 ## Usage
 
 ### Files
