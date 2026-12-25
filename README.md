@@ -8,6 +8,8 @@ Effectively it's a built-in admin to local admin pipeline.
 ## Requirements / Limitations:
 
 - The tool is intended for Windows 11 machines configured via `MDT (Microsoft Deployment Toolkit)` and `unattend.xml`
+    - Tested on Windows 11 Pro 26H2 build 26300.9457
+        - Other versions may work but are untested. **Always test in your own test environment before deployment!**
 - The Windows installation must be post-OOBE and post-setup. Otherwise `Configure-FirstBoot.ps1` (phase 2) will not execute properly.
 - Must have built-in administrator account enabled
 - Should not have a regular user account set up - or if there are, they will be left untouched UNLESS the existing account name matches that set up in the `param()` block in `Add-LocalAccount.ps1` as `$UserName` variable - in which case the existing account will be added to Administrators group (though automatic logon will only work if the existing account has no set password)
@@ -26,13 +28,14 @@ As mentioned above, this tool has been tested in VMs (virtual machines) only - t
 
 However, I did take that fact into consideration when setting up the baseline VM image, as outlined below:
 
-- Initial OOBE and setup completed via `OOBE\BYPASSNRO` into a local user account;
-- Built-in Administrator account enabled via CMD `net user Administrator /active:yes`;
-- Local user logged out and built in admin account logged in;
-- Old account's profile deleted (folder + registry keys) via PowerShell `Get-CimInstance Win32_UserProfile | Where-Object { $_.LocalPath -Like "*\OldUser" } | Remove-CimInstance` where "`OldUser`" corresponds to the old account's name;
-- Old account itself deleted via PowerShell `Remove-LocalUser -Name "OldUser"` where "`OldUser`" corresponds to the old account's name;
-- Rebooted once to apply any hanging changes.
-- Verified `HKLM:\SYSTEM\Setup` > `SystemSetupInProgress`, `OOBEInProgress`, `SetupType` and `SetupPhase` all share the value of 0. (This was done via PowerShell `Get-ItemProperty HKLM:\SYSTEM\Setup | Select SystemSetupInProgress, OOBEInProgress, SetupType, SetupPhase`)
+- Windows 11 Pro 26H2 build 26300.9457 virtual machine
+    - Initial OOBE and setup completed via `OOBE\BYPASSNRO` into a local user account;
+    - Built-in Administrator account enabled via CMD `net user Administrator /active:yes`;
+    - Local user logged out and built in admin account logged in;
+    - Old account's profile deleted (folder + registry keys) via PowerShell `Get-CimInstance Win32_UserProfile | Where-Object { $_.LocalPath -Like "*\OldUser" } | Remove-CimInstance` where "`OldUser`" corresponds to the old account's name;
+    - Old account itself deleted via PowerShell `Remove-LocalUser -Name "OldUser"` where "`OldUser`" corresponds to the old account's name;
+    - Rebooted once to apply any hanging changes.
+    - Verified `HKLM:\SYSTEM\Setup` > `SystemSetupInProgress`, `OOBEInProgress`, `SetupType` and `SetupPhase` all share the value of 0. (This was done via PowerShell `Get-ItemProperty HKLM:\SYSTEM\Setup | Select SystemSetupInProgress, OOBEInProgress, SetupType, SetupPhase`)
 - Snapshot taken of VM state. Each test was run on a clean baseline.
 
 ### Tests performed:
